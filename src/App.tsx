@@ -1,25 +1,37 @@
 import { useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { motion } from "framer-motion";
 
 export default function App() {
   const [apis, setApis] = useState([]);
   const [name, setName] = useState("");
+  const [error, setError] = useState("");
 
+  // 🔑 Generate API Key
+  const generateKey = () => {
+    return "api_" + Math.random().toString(36).substring(2, 12);
+  };
+
+  // ➕ Create API (with validation)
   const createApi = () => {
-    if (!name) return;
+    if (!name.trim()) {
+      setError("API Name is required!");
+      return;
+    }
+
     const newApi = {
       id: Date.now(),
       name,
+      key: generateKey(),
       usage: 0,
-      cost: 0,
+      status: "Active",
+      lastCall: "-"
     };
+
     setApis([...apis, newApi]);
     setName("");
+    setError("");
   };
 
+  // 📊 Simulate API Call
   const simulateCall = (id) => {
     setApis(
       apis.map((api) =>
@@ -27,83 +39,98 @@ export default function App() {
           ? {
               ...api,
               usage: api.usage + 1,
-              cost: api.cost + 1.5,
+              lastCall: new Date().toLocaleString()
             }
           : api
       )
     );
   };
 
-  const totalUsage = apis.reduce((a, b) => a + b.usage, 0);
-  const totalCost = apis.reduce((a, b) => a + b.cost, 0);
+  // 📋 Copy API Key
+  const copyKey = (key) => {
+    navigator.clipboard.writeText(key);
+    alert("API Key copied!");
+  };
 
   return (
-    <div className="min-h-screen bg-[#f6f3ed] text-gray-800">
+    <div className="min-h-screen bg-[#0f0f0f] text-white p-8">
 
-      {/* HEADER */}
-      <div className="flex justify-between items-center px-8 py-4 bg-white border-b">
-        <h1 className="text-xl font-semibold">API Platform</h1>
-        <div className="flex items-center gap-4">
-          <span className="bg-green-100 px-3 py-1 rounded">₹ {totalCost.toFixed(2)}</span>
-          <div className="w-8 h-8 rounded-full bg-gray-300" />
+      <h1 className="text-2xl font-bold mb-6">API Dashboard</h1>
+
+      {/* CREATE API */}
+      <div className="mb-6">
+        <div className="flex gap-3">
+          <input
+            className="px-3 py-2 rounded text-black w-64"
+            placeholder="Enter API Name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError("");
+            }}
+            required
+          />
+          <button
+            onClick={createApi}
+            disabled={!name.trim()}
+            className="bg-blue-600 px-4 py-2 rounded disabled:bg-gray-500"
+          >
+            Create API
+          </button>
         </div>
+
+        {/* ERROR */}
+        {error && (
+          <p className="text-red-400 text-sm mt-2">{error}</p>
+        )}
       </div>
 
-      {/* MAIN */}
-      <div className="p-8">
+      {/* TABLE */}
+      <div className="bg-black rounded-lg p-4">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="border-b border-gray-700">
+              <th className="p-2">Name</th>
+              <th className="p-2">Key</th>
+              <th className="p-2">API Call</th>
+              <th className="p-2">Status</th>
+              <th className="p-2">Last Call</th>
+              <th className="p-2">Actions</th>
+              <th className="p-2">Control</th>
+            </tr>
+          </thead>
 
-        <h2 className="text-2xl font-semibold mb-6">API services</h2>
+          <tbody>
+            {apis.map((api) => (
+              <tr key={api.id} className="border-b border-gray-800">
+                <td className="p-2 font-semibold">{api.name}</td>
+                <td className="p-2 text-xs break-all">{api.key}</td>
+                <td className="p-2">{api.usage}</td>
+                <td className="p-2">{api.status}</td>
+                <td className="p-2">{api.lastCall}</td>
 
-        {/* STATS */}
-        <div className="grid grid-cols-4 gap-6 mb-8">
-          <Card><CardContent className="p-5">Total API Calls<br/><b>{totalUsage}</b></CardContent></Card>
-          <Card><CardContent className="p-5">Translated Words<br/><b>4905</b></CardContent></Card>
-          <Card><CardContent className="p-5">Success Rate<br/><b>99.9%</b></CardContent></Card>
-          <Card><CardContent className="p-5">Avg. Response<br/><b>120ms</b></CardContent></Card>
-        </div>
+                {/* ACTIONS */}
+                <td className="p-2">
+                  <button
+                    onClick={() => simulateCall(api.id)}
+                    className="bg-green-600 px-2 py-1 rounded mr-2"
+                  >
+                    Try
+                  </button>
+                  <button
+                    onClick={() => copyKey(api.key)}
+                    className="bg-gray-600 px-2 py-1 rounded"
+                  >
+                    Copy
+                  </button>
+                </td>
 
-        {/* CREATE */}
-        <Card className="mb-8">
-          <CardContent className="p-6 flex gap-4">
-            <Input placeholder="API Name" value={name} onChange={(e)=>setName(e.target.value)} />
-            <Button onClick={createApi}>Get API Key</Button>
-          </CardContent>
-        </Card>
-
-        {/* API CARDS */}
-        <div className="grid grid-cols-3 gap-6">
-
-          {/* STATIC STYLE CARDS */}
-          {["AI API", "Translation API", "Transliteration API"].map((title, i) => (
-            <motion.div key={i} whileHover={{ scale: 1.03 }}>
-              <Card className="p-5">
-                <h3 className="font-semibold mb-2">{title}</h3>
-                <p className="text-sm text-gray-500 mb-4">High quality service</p>
-                <div className="flex gap-2">
-                  <Button>Get API Key</Button>
-                  <Button variant="outline">Try API</Button>
-                </div>
-              </Card>
-            </motion.div>
-          ))}
-
-          {/* USER CREATED APIS */}
-          {apis.map((api) => (
-            <motion.div key={api.id} whileHover={{ scale: 1.03 }}>
-              <Card className="p-5">
-                <h3 className="font-semibold">{api.name}</h3>
-                <p className="text-sm text-gray-500">Usage: {api.usage}</p>
-                <p className="text-sm text-gray-500 mb-3">Cost: ₹ {api.cost.toFixed(2)}</p>
-                <div className="flex gap-2">
-                  <Button onClick={()=>simulateCall(api.id)}>Try API</Button>
-                  <Button variant="outline">Key</Button>
-                </div>
-              </Card>
-            </motion.div>
-          ))}
-
-        </div>
-
+                {/* CONTROL */}
+                <td className="p-2">+</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );
